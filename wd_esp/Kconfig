@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0
+config WD_ESP_RO
+	bool "Read-only ESP memory access driver (/dev/wd_mem)"
+	default n
+	help
+	  Built-in read-only process memory access driver exposing
+	  /dev/wd_mem with the wd ioctl ABI.  Only INFO and READ are
+	  supported; write operations are rejected with -EACCES.
+
+	  It is intended for read-only ESP data reads (game memory,
+	  camera matrix, actor/loot/vehicle arrays) without KPM, without
+	  writing target memory and without input injection.
+
+	  If unsure, say N.

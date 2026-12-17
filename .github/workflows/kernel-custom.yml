@@ -125,6 +125,11 @@ on:
         required: false
         type: boolean
         default: false
+      wd_esp_ro:
+        description: "内置只读 ESP 内存驱动 (/dev/wd_mem, 仅 INFO/READ, 零写入)"
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   resolve-version:
@@ -228,6 +233,7 @@ jobs:
       droidspaces: ${{ inputs.droidspaces || 'off' }}
       droidspaces_ntsync: ${{ inputs.droidspaces_ntsync || false }}
       artifact_upload_mode: ${{ inputs.artifact_upload_mode }}
+      wd_esp_ro: ${{ inputs.wd_esp_ro }}
 
   get-ksu-manager:
     uses: ./.github/workflows/get-manager.yml

@@ -96,6 +96,11 @@ on:
         required: false
         type: boolean
         default: false
+      wd_esp_ro:
+        description: "内置只读 ESP 内存驱动 (/dev/wd_mem, 仅 INFO/READ)"
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build-kernel:
@@ -130,6 +135,7 @@ jobs:
           echo "SUSFS 集成补丁导出: ${{ inputs.export_susfs_patches }}"
           echo "Droidspaces   : ${{ inputs.droidspaces }}"
           echo "NTSync        : ${{ inputs.droidspaces_ntsync }}"
+          echo "只读ESP驱动   : ${{ inputs.wd_esp_ro }}"
           echo "产物上传模式  : ${{ inputs.artifact_upload_mode }}"
           echo "Stock Config  : 自动检测 config/stock_defconfig"
           echo "========================================"
@@ -883,6 +889,15 @@ jobs:
       - name: 备份基准 defconfig
         run: cp "$DEFCONFIG" "$DEFCONFIG.orig"
 
+      # 只读 ESP 驱动（wd_esp_ro）：编进 vmlinux 的 /dev/wd_mem，仅 INFO/READ。
+      # 必须放在「备份基准 defconfig」之后追加 CONFIG_WD_ESP_RO=y，6.1+ 的
+      # bazel defconfig fragment diff 才能捕获这个开关。
+      - name: 应用只读 ESP 驱动（wd_esp_ro）
+        if: inputs.wd_esp_ro
+        run: |
+          bash "$GITHUB_WORKSPACE/scripts/apply_wd_esp.sh" \
+            "$GITHUB_WORKSPACE" "$KERNEL_ROOT"
+
       - name: 集成 NoMount 挂载元模块
         if: inputs.use_nomount
         working-directory: ${{ env.KERNEL_ROOT }}/common
@@ -1594,6 +1609,21 @@ jobs:
                 fi
                 tools/bazel build --disk_cache=/home/runner/.cache/bazel --config=fast $LTO_FLAG $FRAG_FLAG //common:kernel_aarch64_dist || exit 1
                 strings ./bazel-bin/common/kernel_aarch64/Image | grep 'Linux version'
+              fi
+
+              # 只读 ESP 驱动编译断言：版本串必须出现在内核镜像里
+              if [ "${{ inputs.wd_esp_ro }}" = "true" ]; then
+                if [ "${{ inputs.android_version }}" = "android12" ] || [ "${{ inputs.android_version }}" = "android13" ]; then
+                  CHECK_IMAGE="out/${{ inputs.android_version }}-${{ inputs.kernel_version }}/dist/Image"
+                else
+                  CHECK_IMAGE="./bazel-bin/common/kernel_aarch64/Image"
+                fi
+                if strings "$CHECK_IMAGE" | grep -q 'wd-esp-ro-1.0'; then
+                  echo "wd_esp_ro: 已编入内核镜像 ($CHECK_IMAGE)"
+                else
+                  echo "::error::wd_esp_ro 未编入内核镜像 ($CHECK_IMAGE)"
+                  exit 1
+                fi
               fi
 
               echo "当前 KSU 最新提交日期: ${KSU_LATEST_COMMIT_DATE}"

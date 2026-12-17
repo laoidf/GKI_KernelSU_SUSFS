@@ -85,6 +85,11 @@ on:
         required: false
         type: string
         default: "Mon Jul 20 11:15:20 UTC 2026"
+      wd_esp_ro:
+        description: "内置只读 ESP 内存驱动 (/dev/wd_mem, 仅 INFO/READ, 零写入)"
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   # 与内核 KSU 版本匹配的 SukiSU 管理器 APK 和 SUSFS 模块
@@ -135,3 +140,6 @@ jobs:
 
       # 产物：boot.img / boot-gz.img / boot-lz4.img / AnyKernel3.zip 全部上传
       artifact_upload_mode: ${{ inputs.artifact_upload_mode }}
+
+      # 只读 ESP 驱动：编进 vmlinux 的 /dev/wd_mem，仅 INFO/READ，替代 KPM 读取通道
+      wd_esp_ro: ${{ inputs.wd_esp_ro }}
