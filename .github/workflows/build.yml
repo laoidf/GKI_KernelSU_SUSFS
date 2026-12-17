@@ -1613,6 +1613,14 @@ jobs:
 
               # 只读 ESP 驱动编译断言：版本串必须出现在内核镜像里
               if [ "${{ inputs.wd_esp_ro }}" = "true" ]; then
+                echo "--- wd_esp debug ---"
+                grep -n 'wd_esp' "$KERNEL_ROOT/common/drivers/Kconfig" "$KERNEL_ROOT/common/drivers/Makefile" 2>/dev/null || true
+                ls -la "$KERNEL_ROOT/common/drivers/wd_esp" 2>/dev/null || true
+                for c in $(find ./bazel-bin/common -maxdepth 4 -name '.config' 2>/dev/null | head -5); do
+                  echo "== config $c"
+                  grep -n 'CONFIG_WD_ESP_RO' "$c" || true
+                done
+                grep -n 'wd_esp' ./bazel-bin/common/kernel_aarch64/System.map 2>/dev/null | head -8 || true
                 if [ "${{ inputs.android_version }}" = "android12" ] || [ "${{ inputs.android_version }}" = "android13" ]; then
                   CHECK_IMAGE="out/${{ inputs.android_version }}-${{ inputs.kernel_version }}/dist/Image"
                 else

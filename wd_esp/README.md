@@ -66,9 +66,17 @@ WD_IOCTL_INFO = _IOR (0x5744, 2, struct wd_info)
 4. `scripts/apply_wd_esp.sh`
    - 复制 `wd_esp/` 到 `$KERNEL_ROOT/common/drivers/wd_esp/`；
    - 在 `common/drivers/Kconfig` 顶层 `endmenu` 前插入 `source "drivers/wd_esp/Kconfig"`；
-   - 在 `common/drivers/Makefile` 末尾追加 `obj-$(CONFIG_WD_ESP_RO) += wd_esp/`；
+   - 在 `common/drivers/Makefile` 末尾追加 `obj-y += wd_esp/`（**无条件编译**）；
    - 向 `$DEFCONFIG` 追加 `CONFIG_WD_ESP_RO=y`；
    - 幂等，可重复执行；任何锚点缺失直接报错退出。
+
+> 为什么用 `obj-y` 而不是 `obj-$(CONFIG_WD_ESP_RO)`：
+> 2026-12-17 的构建（run `49995706052`）里，`ksu.fragment` 明明包含
+> `CONFIG_WD_ESP_RO=y`、apply 步骤也成功，但 Kleaf 的 GKI trim 之后
+> 该 config 没有生效，驱动未进 Image（构建在断言处失败）。
+> 改为无条件 `obj-y` 后不再依赖该 config 是否存活；`CONFIG_WD_ESP_RO`
+> 与 Kconfig 仍然保留（文档/自定义构建用），并且编译末尾仍会断言
+> Image 中存在 `wd-esp-ro-1.0`，驱动缺失会直接失败。
 
 ## 产物与 96MB 模板（重要）
 

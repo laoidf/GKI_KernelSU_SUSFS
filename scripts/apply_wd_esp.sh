@@ -56,10 +56,15 @@ fi
 grep -q 'source "drivers/wd_esp/Kconfig"' "$COMMON_DIR/drivers/Kconfig"
 
 # 3) Hook Makefile.
-if ! grep -q 'CONFIG_WD_ESP_RO' "$COMMON_DIR/drivers/Makefile"; then
-	printf '\nobj-$(CONFIG_WD_ESP_RO)\t+= wd_esp/\n' >> "$COMMON_DIR/drivers/Makefile"
+#    Use an unconditional obj-y entry: Kleaf's GKI "trim" step can drop new
+#    CONFIG_*=y entries from the defconfig fragment (observed in run
+#    49995706052: the fragment contained CONFIG_WD_ESP_RO=y but the driver
+#    did not end up in the Image).  obj-y makes the build independent of
+#    whether CONFIG_WD_ESP_RO survives into the final .config.
+if ! grep -q 'wd_esp/' "$COMMON_DIR/drivers/Makefile"; then
+	printf '\nobj-y += wd_esp/\n' >> "$COMMON_DIR/drivers/Makefile"
 fi
-grep -q 'CONFIG_WD_ESP_RO' "$COMMON_DIR/drivers/Makefile"
+grep -q 'wd_esp/' "$COMMON_DIR/drivers/Makefile"
 
 # 4) Enable the driver in the build defconfig.
 #    IMPORTANT: this must run AFTER build.yml's "备份基准 defconfig" step
@@ -78,3 +83,6 @@ else
 fi
 
 echo "wd_esp_ro: installed into $DRV_DIR and enabled (CONFIG_WD_ESP_RO=y)"
+echo "--- wd_esp hooks ---"
+grep -n 'wd_esp' "$COMMON_DIR/drivers/Kconfig" "$COMMON_DIR/drivers/Makefile" || true
+ls -la "$DRV_DIR"
