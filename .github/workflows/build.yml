@@ -1620,18 +1620,27 @@ jobs:
                   echo "== config $c"
                   grep -n 'CONFIG_WD_ESP_RO' "$c" || true
                 done
-                grep -n 'wd_esp' ./bazel-bin/common/kernel_aarch64/System.map 2>/dev/null | head -8 || true
                 if [ "${{ inputs.android_version }}" = "android12" ] || [ "${{ inputs.android_version }}" = "android13" ]; then
                   CHECK_IMAGE="out/${{ inputs.android_version }}-${{ inputs.kernel_version }}/dist/Image"
+                  CHECK_SYSMAP="out/${{ inputs.android_version }}-${{ inputs.kernel_version }}/dist/System.map"
                 else
                   CHECK_IMAGE="./bazel-bin/common/kernel_aarch64/Image"
+                  CHECK_SYSMAP="./bazel-bin/common/kernel_aarch64/System.map"
                 fi
-                if strings "$CHECK_IMAGE" | grep -q 'wd-esp-ro-1.0'; then
-                  echo "wd_esp_ro: 已编入内核镜像 ($CHECK_IMAGE)"
+                echo "--- wd_esp symbols ---"
+                grep -nE 'wd_esp_ro_init|wd_ioctl|wd_fill_info|wd_read_user|wd_fops|wd_misc' "$CHECK_SYSMAP" 2>/dev/null | head -12 || true
+                if grep -qE ' [tT] wd_esp_ro_init$' "$CHECK_SYSMAP" 2>/dev/null; then
+                  echo "wd_esp_ro: 已编入 vmlinux (System.map 含 wd_esp_ro_init)"
                 else
-                  echo "::error::wd_esp_ro 未编入内核镜像 ($CHECK_IMAGE)"
+                  echo "::error::wd_esp_ro 未编入 vmlinux ($CHECK_SYSMAP 无 wd_esp_ro_init)"
                   exit 1
                 fi
+                if strings "$CHECK_IMAGE" | grep -q 'wd-esp-ro-1.0'; then
+                  echo "wd_esp_ro: Image 版本串存在 ($CHECK_IMAGE)"
+                else
+                  echo "::warning::Image 未找到 wd-esp-ro-1.0（不阻断；以 System.map 与真机 /dev/wd_mem 为准）"
+                fi
+                strings "$CHECK_IMAGE" | grep -E 'wd_esp_ro: ready|wd-esp-ro' | head -5 || true
               fi
 
               echo "当前 KSU 最新提交日期: ${KSU_LATEST_COMMIT_DATE}"
